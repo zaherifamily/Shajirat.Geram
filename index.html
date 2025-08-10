@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>شجیرات گرام</title>
+  <script src="https://cdn.socket.io/4.7.0/socket.io.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Vazirmatn&display=swap');
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0; padding: 0;
+      font-family: 'Vazirmatn', sans-serif;
+      background: #121212;
+      color: #eee;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+    #app {
+      width: 100%;
+      max-width: 900px;
+      height: 90vh;
+      background: linear-gradient(135deg, #1f1f1f, #272727);
+      border-radius: 20px;
+      box-shadow:
+        0 0 10px #00ffe9,
+        0 0 30px #00ffe9,
+        inset 0 0 20px #00ffe9;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    /* پنل لاگین */
+    #login-panel {
+      flex: 1;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+      background: rgba(0,255,233,0.05);
+      text-align: center;
+      font-weight: 600;
+      font-size: 1.3rem;
+    }
+    #login-panel input {
+      width: 80%;
+      max-width: 300px;
+      padding: 12px 15px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      outline: none;
+      background: #222;
+      color: #eee;
+      box-shadow:
+        inset 0 0 5px #00ffe9;
+      transition: background-color 0.3s ease;
+    }
+    #login-panel input:focus {
+      background: #333;
+    }
+    #login-btn {
+      width: 80%;
+      max-width: 320px;
+      padding: 14px 0;
+      font-size: 1.2rem;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      background: #00ffe9;
+      color: #121212;
+      font-weight: 700;
+      box-shadow:
+        0 0 10px #00ffe9;
+      transition: background-color 0.3s ease;
+    }
+    #login-btn:hover {
+      background: #00ccad;
+    }
+    #login-msg {
+      color: #f44336;
+      min-height: 24px;
+      font-weight: 600;
+      font-size: 1rem;
+    }
+    /* پنل چت */
+    #chat-panel {
+      flex: 1;
+      display: flex;
+      height: 100%;
+      overflow: hidden;
+      background: #181818;
+      border-radius: 0 0 20px 20px;
+      box-shadow: inset 0 0 40px #00ffe9aa;
+    }
+    #chat-list {
+      width: 28%;
+      background: #202020;
+      padding: 15px 10px;
+      display: flex;
+      flex-direction: column;
+      border-right: 2px solid #00ffe9aa;
+      overflow-y: auto;
+      gap: 12px;
+      scrollbar-width: thin;
+      scrollbar-color: #00ffe9 #121212;
+    }
+    #chat-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    #chat-list::-webkit-scrollbar-thumb {
+      background-color: #00ffe9;
+      border-radius: 10px;
+    }
+    #chat-list h3 {
+      margin: 0 0 10px 0;
+      padding: 0;
+      font-weight: 700;
+      font-size: 1.4rem;
+      color: #00ffe9;
+      user-select: none;
+      text-align: center;
+    }
+    .chat-item {
+      padding: 10px 14px;
+      border-radius: 15px;
+      background: #111;
+      color: #eee;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      user-select: none;
+      box-shadow: 0 0 6px transparent;
+    }
+    .chat-item:hover {
+      background: #00ffe9aa;
+      box-shadow: 0 0 10px #00ffe9;
+    }
+    .chat-item.active {
+      background: #00ffe9;
+      color: #121212;
+      box-shadow: 0 0 20px #00ffe9;
+      font-weight: 700;
+    }
+    #chat-window {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 20px;
+      gap: 8px;
+      position: relative;
+      background: linear-gradient(135deg, #1a1a1a, #222);
+      border-radius: 0 0 20px 20px;
+    }
+    #chat-header {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #00ffe9;
+      user-select: none;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #00ffe9aa;
+    }
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 6px;
+      background: #121212;
+      border-radius: 16px;
+      box-shadow: inset 0 0 20px #00ffe9aa;
+      font-size: 1rem;
+      line-height: 1.4;
+      color: #ddd;
+      scrollbar-width: thin;
+      scrollbar-color: #00ffe9 #121212;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #messages::-webkit-scrollbar {
+      width: 6px;
+    }
+    #messages::-webkit-scrollbar-thumb {
+      background-color: #00ffe9;
+      border-radius: 10px;
+    }
+    .message {
+      max-width: 75%;
+      padding: 10px 14px;
+      border-radius: 20px;
+      background: #222;
+      color: #ddd;
+      user-select: text;
+      box-shadow: 0 0 10px #000;
+      word-wrap: break-word;
+    }
+    .message.self {
+      background: #00ffe9;
+      color: #121212;
+      align-self: flex-end;
+      box-shadow:
+        0 0 10px #00ffe9;
+    }
+    .message.other {
+      background: #333;
+      color: #eee;
+      align-self: flex-start;
+      box-shadow:
+        0 0 8px #005f5f;
+    }
+    form#message-form {
+      display: flex;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    #message-input {
+      flex: 1;
+      padding: 14px 18px;
+      font-size: 1.1rem;
+      border-radius: 24px;
+      border: none;
+      outline: none;
+      background: #222;
+      color: #eee;
+      box-shadow:
+        inset 0 0 10px #00ffe9aa;
+      transition: background-color 0.3s ease;
+    }
+    #message-input:focus {
+      background: #333;
+    }
+    #send-btn {
+      padding: 0 28px;
+      font-size: 1.2rem;
+      border-radius: 24px;
+      border: none;
+      cursor: pointer;
+      background: #00ffe9;
+      color: #121212;
+      font-weight: 700;
+      box-shadow: 0 0 10px #00ffe9;
+      transition: background-color 0.3s ease;
+    }
+    #send-btn:hover {
+      background: #00ccad;
+    }
+    #logout-btn {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      padding: 10px 22px;
+      border: none;
+      border-radius: 24px;
+      background: #f44336;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 12px #f44336;
+      transition: background-color 0.3s ease;
+      user-select: none;
+    }
+    #logout-btn:hover {
+      background: #d32f2f;
+    }
+
+    /* ریسپانسیو موبایل */
+    @media (max-width: 700px) {
+      #app {
+        max-width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      #chat-panel {
+        flex-direction: column;
+      }
+      #chat-list {
+        width: 100%;
+        height: 150px;
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        border-right: none;
+        border-bottom: 2px solid #00ffe9aa;
+        padding: 10px 6px;
+      }
+      #chat-list .chat-item {
+        flex: 0 0 auto;
+        border-radius: 15px;
+        margin: 0 8px;
+        padding: 10px 20px;
+        font-size: 1.1rem;
+      }
+      #chat-window {
+        flex: 1;
+        height: calc(100vh - 200px);
+        padding: 12px 14px;
+        border-radius: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="login-panel">
+      <h1>به شجیرات گرام خوش آمدید</h1>
+      <input type="text" id="username-input" placeholder="نام کاربری..." maxlength="20" autocomplete="off" />
+      <select id="role-select" aria-label="نقش کاربری">
+        <option value="user" selected>کاربر</option>
+        <option value="admin">ادمین</option>
+      </select>
+      <button id="login-btn">ورود</button>
+      <div id="login-msg"></div>
+    </div>
+
+    <div id="chat-panel" style="display:none;">
+      <div id="chat-list">
+        <h3>چت‌ها</h3>
+        <!-- آیتم‌های چت اینجا اضافه میشن -->
+      </div>
+      <div id="chat-window">
+        <div id="chat-header">انتخاب یک چت</div>
+        <div id="messages"></div>
+        <form id="message-form">
+          <input type="text" id="message-input" placeholder="پیام خود را تایپ کنید..." autocomplete="off" maxlength="500" />
+          <button type="submit" id="send-btn">ارسال</button>
+        </form>
+        <button id="logout-btn" title="خروج">خروج</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // اتصال به سرور
+  const socket = io('https://shajiratgeram.onrender.com');
+
+  // المان‌ها
+  const loginPanel = document.getElementById('login-panel');
+  const chatPanel = document.getElementById('chat-panel');
+  const usernameInput = document.getElementById('username-input');
+  const roleSelect = document.getElementById('role-select');
+  const loginBtn = document.getElementById('login-btn');
+  const loginMsg = document.getElementById('login-msg');
+
+  const chatList = document.getElementById('chat-list');
+  const chatHeader = document.getElementById('chat-header');
+  const messagesDiv = document.getElementById('messages');
+  const messageForm = document.getElementById('message-form');
+  const messageInput = document.getElementById('message-input');
+  const logoutBtn = document.getElementById('logout-btn');
+
+  // وضعیت
+  let username = null;
+  let role = null;
+  let chats = [];
+  let currentChat = null;
+
+  // کمک‌رسان رندر پیام‌ها
+  function renderMessages() {
+    messagesDiv.innerHTML = '';
+    if (!currentChat) return;
+    currentChat.messages.forEach(msg => {
+      const div = document.createElement('div');
+      div.classList.add('message');
+      div.classList.add(msg.sender === username ? 'self' : 'other');
+      div.textContent = `[${msg.role}] ${msg.sender}: ${msg.text}`;
+      messagesDiv.appendChild(div);
+    });
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+
+  // کمک‌رسان رندر لیست چت‌ها
+  function renderChatList() {
+    // پاک کردن قبلی‌ها به جز تیتر h3
+    [...chatList.querySelectorAll('.chat-item')].forEach(el => el.remove());
+
+    chats.forEach(chat => {
+      const div = document.createElement('div');
+      div.classList.add('chat-item');
+      if (currentChat && chat.id === currentChat.id) div.classList.add('active');
+      div.textContent = chat.name;
+      div.onclick = () => {
+        if(currentChat && chat.id === currentChat.id) return;
+        currentChat = chat;
+        chatHeader.textContent = chat.name;
+        renderMessages();
+      };
+      chatList.appendChild(div);
+    });
+  }
+
+  // لاگین کردن
+  loginBtn.onclick = () => {
+    const enteredName = usernameInput.value.trim();
+    if(!enteredName) {
+      loginMsg.textContent = 'لطفاً نام کاربری را وارد کنید';
+      return;
+    }
+    username = enteredName;
+    role = roleSelect.value;
+    loginMsg.textContent = '';
+
+    socket.emit('login', { username, role });
+
+    loginPanel.style.display = 'none';
+    chatPanel.style.display = 'flex';
+
+    // برای نمونه چت‌ها (بعداً از سرور دریافت میشه)
+    chats = [
+      { id: 'public', name: 'چت عمومی', messages: [] },
+      { id: 'private', name: 'چت خصوصی', messages: [] }
+    ];
+    currentChat = chats[0];
+    chatHeader.textContent = currentChat.name;
+    renderChatList();
+    renderMessages();
+  };
+
+  // ارسال پیام به سرور
+  messageForm.onsubmit = (e) => {
+    e.preventDefault();
+    if(!currentChat) return;
+    const text = messageInput.value.trim();
+    if(!text) return;
+    socket.emit('send_message', {
+      chatId: currentChat.id,
+      sender: username,
+      role: role,
+      text: text
+    });
+    messageInput.value = '';
+    messageInput.focus();
+  };
+
+  // دریافت پیام از سرور
+  socket.on('receive_message', (msg) => {
+    // فقط اگر مربوط به چت فعلی باشه اضافه کن و رندر کن
+    if(currentChat && msg.chatId === currentChat.id) {
+      currentChat.messages.push(msg);
+      renderMessages();
+    }
+  });
+
+  // خروج
+  logoutBtn.onclick = () => {
+    username = null;
+    role = null;
+    chats = [];
+    currentChat = null;
+    chatHeader.textContent = 'انتخاب یک چت';
+    messagesDiv.innerHTML = '';
+    loginPanel.style.display = 'flex';
+    chatPanel.style.display = 'none';
+  };
+
+})();
+</script>
+</body>
+</html>
